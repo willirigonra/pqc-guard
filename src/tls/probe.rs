@@ -758,14 +758,14 @@ fn pseudo_random_32(salt: u64) -> [u8; 32] {
         .unwrap_or(0x1234_5678_9ABC_DEF0);
     let mut state = nanos ^ salt;
     let mut out = [0u8; 32];
-    for chunk in out.chunks_exact_mut(8) {
+    for chunk in out.as_chunks_mut::<8>().0 {
         // SplitMix64 for clean non-zero random handshake bytes
         state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = state;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^= z >> 31;
-        chunk.copy_from_slice(&z.to_be_bytes());
+        *chunk = z.to_be_bytes();
     }
     out
 }

@@ -5,7 +5,6 @@ edition = "2024"
 description = "Post-quantum cryptography (PQC) network and repository auditor with CBOM generation"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/willirigonra/pqc-guard"
-homepage = "https://github.com/willirigonra/pqc-guard"
 readme = "README.md"
 keywords = ["pqc", "post-quantum", "tls", "cbom", "security"]
 categories = ["command-line-utilities", "cryptography"]

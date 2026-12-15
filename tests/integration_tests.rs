@@ -71,7 +71,7 @@ fn mlkem768_key_share_satisfies_fips203_modulus_and_padding_matches_length() {
     assert_eq!(share.len(), 1216);
 
     // FIPS 203 Section 7.2: all 768 12-bit coefficients in first 1152 bytes must be < 3329.
-    for triple in share[..1152].chunks_exact(3) {
+    for triple in share[..1152].as_chunks::<3>().0 {
         let c0 = (triple[0] as u16) | (((triple[1] & 0x0f) as u16) << 8);
         let c1 = ((triple[1] >> 4) as u16) | ((triple[2] as u16) << 4);
         assert!(c0 < 3329, "coefficient c0={c0} violates FIPS 203 q=3329");
