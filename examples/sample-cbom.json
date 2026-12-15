@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0.0",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-15T02:45:00Z",
+  "targets": [
+    "tls://api.acme-fintech.example",
+    "/workspace/acme-payments-api"
+  ],
+  "summary": {
+    "total_findings": 3,
+    "critical": 1,
+    "high": 1,
+    "medium": 0,
+    "ready": 1,
+    "readiness_score": 53,
+    "grade": "D",
+    "posture": "Exposed (Migration Required)"
+  },
+  "findings": [
+    {
+      "id": "NODE-RT-001",
+      "title": "Node.js Runtime Lacks Native OpenSSL 3.5+ / PQC Support (>=18.19.0)",
+      "ecosystem": "node_js",
+      "category": "runtime",
+      "severity": "CRITICAL",
+      "confidence": "CONFIRMED",
+      "effort": "MEDIUM",
+      "target": "/workspace/acme-payments-api",
+      "asset": "node@>=18.19.0",
+      "algorithm": "Pre-OpenSSL 3.5 TLS / Classical ECDHE",
+      "description": "Configured Node.js version `>=18.19.0` (floor 18.19.0) predates OpenSSL 3.5+ integration (`>= 22.20.0` or `>= 24.x`), preventing native `X25519MLKEM768` TLS 1.3 negotiation and ML-KEM/ML-DSA APIs.",
+      "remediation": "Upgrade Node.js runtime, `.nvmrc`, `engines.node`, and Docker base images to `node >= 22.20.0` (LTS) or `node >= 24.x`.",
+      "replacement": "Node.js >= 22.20.0 LTS or Node.js >= 24.x (OpenSSL 3.5+)",
+      "evidence": [
+        {
+          "location": "package.json",
+          "signal": "package.json engines.node `>=18.19.0`"
+        }
+      ],
+      "priority_score": 15.0
+    },
+    {
+      "id": "TLS-KEX-001",
+      "title": "TLS 1.3 Endpoint Lacks Post-Quantum Hybrid Key Exchange",
+      "ecosystem": "network",
+      "category": "tls_handshake",
+      "severity": "HIGH",
+      "confidence": "CONFIRMED",
+      "effort": "LOW",
+      "target": "api.acme-fintech.example:443",
+      "asset": "api.acme-fintech.example:443",
+      "algorithm": "X25519 (0x001d) / TLS_AES_256_GCM_SHA384 (0x1302)",
+      "description": "Endpoint supports TLS 1.3 and tolerates extended ClientHello frames, but negotiated only classical key exchange X25519 (0x001d). Traffic remains vulnerable to Harvest-Now-Decrypt-Later (HNDL) interception.",
+      "remediation": "Upgrade TLS terminator to OpenSSL 3.5+ (or BoringSSL/AWS-LC) and enable `X25519MLKEM768` as the preferred key-exchange group.",
+      "replacement": "X25519MLKEM768 (0x11ec) via OpenSSL 3.5+ / BoringSSL / AWS-LC",
+      "evidence": [
+        {
+          "location": "tls://api.acme-fintech.example:443",
+          "signal": "Classical ClientHello (226 B)",
+          "snippet": "ServerHello(ver=0x0304, suite=0x1302, group=0x001d)"
+        },
+        {
+          "location": "tls://api.acme-fintech.example:443",
+          "signal": "Hybrid PQC ClientHello (1446 B)",
+          "snippet": "ServerHello(ver=0x0304, suite=0x1302, group=0x001d)"
+        },
+        {
+          "location": "tls://api.acme-fintech.example:443",
+          "signal": "Padded Classical ClientHello (1446 B)",
+          "snippet": "ServerHello(ver=0x0304, suite=0x1302, group=0x001d)"
+        }
+      ],
+      "priority_score": 16.0
+    },
+    {
+      "id": "TLS-PQC-READY",
+      "title": "TLS 1.3 Post-Quantum Hybrid Key Exchange Active",
+      "ecosystem": "network",
+      "category": "tls_handshake",
+      "severity": "READY",
+      "confidence": "CONFIRMED",
+      "effort": "LOW",
+      "target": "www.acme-fintech.example:443",
+      "asset": "www.acme-fintech.example:443",
+      "algorithm": "X25519MLKEM768 (0x11ec) / TLS_AES_128_GCM_SHA256 (0x1301)",
+      "description": "Endpoint negotiated hybrid post-quantum key exchange X25519MLKEM768 (0x11ec) and handled a 1446-byte ClientHello without middlebox interference.",
+      "remediation": "Maintain current TLS 1.3 hybrid configuration and monitor upcoming ML-DSA certificate standards.",
+      "evidence": [
+        {
+          "location": "tls://www.acme-fintech.example:443",
+          "signal": "Hybrid PQC ClientHello (1446 B)",
+          "snippet": "ServerHello(ver=0x0304, suite=0x1301, group=0x11ec)"
+        }
+      ],
+      "priority_score": 0.0
+    }
+  ]
+}

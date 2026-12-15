@@ -1,0 +1,17 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+
+# Private business strategy, local audit outputs & personal notes (never commit publicly)
+/private-docs/
+/demo-report.md
+/GEMINI.md
+/CLAUDE.md
+/task.txt
+
+# Local IDE / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

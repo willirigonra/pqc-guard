@@ -1,0 +1,59 @@
+PQC-GUARD v0.1.0 — Cryptographic Bill of Materials (CBOM)
+===========================================================
+Generated : 2026-12-15 02:45:00 UTC
+Targets   : tls://api.acme-fintech.example, /workspace/acme-payments-api
+Readiness : 38/100 (Grade D) — Exposed (Migration Required)
+Findings  : 6 total | 1 CRITICAL | 3 HIGH | 1 MEDIUM | 1 READY
+
+[CRITICAL] [NODE-RT-001] Node.js Runtime Lacks Native OpenSSL 3.5+ / PQC Support (>=18.19.0) (Node.js | CONFIRMED | effort: MEDIUM | priority: 15.0)
+  Asset      : node@>=18.19.0
+  Algorithm  : Pre-OpenSSL 3.5 TLS / Classical ECDHE
+  Detail     : Configured Node.js version `>=18.19.0` (floor 18.19.0) predates OpenSSL 3.5+ integration (`>= 22.20.0` or `>= 24.x`), preventing native `X25519MLKEM768` TLS 1.3 negotiation and ML-KEM/ML-DSA APIs.
+  Remediation: Upgrade Node.js runtime, `.nvmrc`, `engines.node`, and Docker base images to `node >= 22.20.0` (LTS) or `node >= 24.x`.
+  Replace w/ : Node.js >= 22.20.0 LTS or Node.js >= 24.x (OpenSSL 3.5+)
+  Evidence   : package.json — package.json engines.node `>=18.19.0`
+
+[  HIGH  ] [TLS-KEX-001] TLS 1.3 Endpoint Lacks Post-Quantum Hybrid Key Exchange (Network/TLS | CONFIRMED | effort: LOW | priority: 16.0)
+  Asset      : api.acme-fintech.example:443
+  Algorithm  : X25519 (0x001d) / TLS_AES_256_GCM_SHA384 (0x1302)
+  Detail     : Endpoint supports TLS 1.3 and tolerates extended ClientHello frames, but negotiated only classical key exchange X25519 (0x001d). Traffic remains vulnerable to Harvest-Now-Decrypt-Later (HNDL) interception.
+  Remediation: Upgrade TLS terminator to OpenSSL 3.5+ (or BoringSSL/AWS-LC) and enable `X25519MLKEM768` as the preferred key-exchange group (e.g., NGINX `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;`).
+  Replace w/ : X25519MLKEM768 (0x11ec) via OpenSSL 3.5+ / BoringSSL / AWS-LC
+  Evidence   : tls://api.acme-fintech.example:443 — Classical ClientHello (226 B) | `ServerHello(ver=0x0304, suite=0x1302, group=0x001d)`
+  Evidence   : tls://api.acme-fintech.example:443 — Hybrid PQC ClientHello (1446 B) | `ServerHello(ver=0x0304, suite=0x1302, group=0x001d)`
+  Evidence   : tls://api.acme-fintech.example:443 — Padded Classical ClientHello (1446 B) | `ServerHello(ver=0x0304, suite=0x1302, group=0x001d)`
+
+[  HIGH  ] [X509-ECC-001] X.509 Certificate Uses 256-bit ECDSA (P-256) Facing Trust Deprecation (Network/TLS | CONFIRMED | effort: LOW | priority: 16.0)
+  Asset      : api.acme-fintech.example:443 (CN=api.acme-fintech.example)
+  Algorithm  : ECDSA P-256 (secp256r1) / ecdsa-with-SHA256
+  Detail     : Leaf certificate uses ECDSA P-256 (secp256r1) (expires 2027-03-01). 256-bit elliptic curves face heightened cryptanalytic risk and planned browser/OS trust retirement.
+  Remediation: Automate short-lived ACME renewal, transition interim certificates to ECDSA P-384 or RSA-3072, and enable dual-certificate readiness for ML-DSA issuance.
+  Replace w/ : ECDSA P-384 / RSA-3072 (interim) -> ML-DSA-65 (FIPS 204)
+  Evidence   : tls://api.acme-fintech.example:443 — Leaf Subject: CN=api.acme-fintech.example | `Issuer: O=Example CA, CN=E5 | Expires: 2027-03-01 | Chain depth: 2`
+  Evidence   : tls://api.acme-fintech.example:443 — Public Key: ECDSA P-256 (secp256r1) | `Signature Algorithm: ecdsa-with-SHA256`
+
+[  HIGH  ] [NODE-DEP-001] Confirmed Classical Cryptography Usage via `jsonwebtoken` (Node.js | CONFIRMED | effort: MEDIUM | priority: 8.0)
+  Asset      : jsonwebtoken@^9.0.2
+  Algorithm  : JWT (ES256 / RS256)
+  Detail     : `jsonwebtoken` relies on classical asymmetric JWT algorithms (RS256/ES256) with no native ML-DSA / PQC hybrid signature support. Direct cryptographic usage confirmed in source files (Signal-1 + Signal-2).
+  Remediation: Shorten token TTLs, enforce crypto-agility via `kid` rotation, migrate from ES256/RS256 to symmetric HS384/HS512 for internal tokens or adopt `jose` v6+ with PQC-ready key management.
+  Replace w/ : jose >= 6.0 (with crypto-agile key rotation) or @noble/post-quantum for ML-DSA signatures
+  Evidence   : package.json — Signal-1 manifest `jsonwebtoken` (^9.0.2)
+  Evidence   : src/auth/jwt.ts:14 — Signal-2 source match `ES256` | `return jwt.sign(payload, privateKey, { algorithm: "ES256", expiresIn: "24h" });`
+
+[ MEDIUM ] [NODE-DEP-005] Classical Cryptographic Dependency Present: `tweetnacl` (Node.js | HEURISTIC | effort: MEDIUM | priority: 1.7)
+  Asset      : tweetnacl@^1.0.3
+  Algorithm  : Curve25519 / Ed25519 (128-bit classical)
+  Detail     : `tweetnacl` provides classical X25519/Ed25519 primitives that are vulnerable to Shor's algorithm and lack hybrid ML-KEM key encapsulation. Detected in manifest/lockfile without direct classical algorithm call sites in scanned source (Signal-1 only; verify transitive or runtime usage).
+  Remediation: Wrap X25519 key agreement with ML-KEM-768 (hybrid X25519MLKEM768) for data-in-transit or long-lived encrypted payloads.
+  Replace w/ : @noble/post-quantum (ml_kem768 + ml_dsa65) paired with X25519
+  Evidence   : package-lock.json — Signal-1 lockfile `tweetnacl` (1.0.3)
+
+[ READY  ] [TLS-PQC-READY] TLS 1.3 Post-Quantum Hybrid Key Exchange Active (Network/TLS | CONFIRMED | effort: LOW | priority: 0.0)
+  Asset      : www.acme-fintech.example:443
+  Algorithm  : X25519MLKEM768 (0x11ec) / TLS_AES_128_GCM_SHA256 (0x1301)
+  Detail     : Endpoint negotiated hybrid post-quantum key exchange X25519MLKEM768 (0x11ec) and handled a 1446-byte ClientHello without middlebox interference.
+  Remediation: Maintain current TLS 1.3 hybrid configuration and monitor upcoming ML-DSA certificate standards.
+  Evidence   : tls://www.acme-fintech.example:443 — Classical ClientHello (226 B) | `ServerHello(ver=0x0304, suite=0x1301, group=0x001d)`
+  Evidence   : tls://www.acme-fintech.example:443 — Hybrid PQC ClientHello (1446 B) | `ServerHello(ver=0x0304, suite=0x1301, group=0x11ec)`
+  Evidence   : tls://www.acme-fintech.example:443 — Padded Classical ClientHello (1446 B) | `ServerHello(ver=0x0304, suite=0x1301, group=0x001d)`

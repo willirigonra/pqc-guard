@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "pqc-guard",
+          "version": "0.1.0",
+          "semanticVersion": "0.1.0",
+          "informationUri": "https://github.com/willirigonra/pqc-guard",
+          "rules": [
+            {
+              "id": "NODE-DEP-001",
+              "shortDescription": {
+                "text": "Confirmed Classical Cryptography Usage via `jsonwebtoken`"
+              },
+              "fullDescription": {
+                "text": "`jsonwebtoken` relies on classical asymmetric JWT algorithms (RS256/ES256) with no native ML-DSA / PQC hybrid signature support. Direct cryptographic usage confirmed in source files (Signal-1 + Signal-2)."
+              },
+              "help": {
+                "text": "Shorten token TTLs, enforce crypto-agility via `kid` rotation, migrate from ES256/RS256 to symmetric HS384/HS512 for internal tokens or adopt `jose` v6+ with PQC-ready key management. Recommended replacement: jose >= 6.0 (with crypto-agile key rotation) or @noble/post-quantum for ML-DSA signatures",
+                "markdown": "**Analysis:** `jsonwebtoken` relies on classical asymmetric JWT algorithms (RS256/ES256) with no native ML-DSA / PQC hybrid signature support.\n\n**Remediation:** Shorten token TTLs, enforce crypto-agility via `kid` rotation, or migrate to `jose` v6+ / `@noble/post-quantum`.\n\n**Recommended Replacement:** `jose >= 6.0 (with crypto-agile key rotation) or @noble/post-quantum for ML-DSA signatures`"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "pqc",
+                  "node.js",
+                  "crypto usage"
+                ],
+                "precision": "high",
+                "security-severity": "7.5"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "NODE-DEP-001",
+          "level": "error",
+          "message": {
+            "text": "[jsonwebtoken@^9.0.2] Confirmed Classical Cryptography Usage via `jsonwebtoken` (JWT (ES256 / RS256)) — Shorten token TTLs, enforce crypto-agility via `kid` rotation, migrate from ES256/RS256 to symmetric HS384/HS512 for internal tokens or adopt `jose` v6+ with PQC-ready key management. Recommended replacement: jose >= 6.0 (with crypto-agile key rotation) or @noble/post-quantum for ML-DSA signatures"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/auth/jwt.ts"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Signal-1 manifest `jsonwebtoken` (^9.0.2)"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "9e4f1a2c88d0b317"
+          },
+          "properties": {
+            "pqcSeverity": "HIGH",
+            "confidence": "CONFIRMED",
+            "effort": "MEDIUM",
+            "priorityScore": 8.0,
+            "algorithm": "JWT (ES256 / RS256)",
+            "asset": "jsonwebtoken@^9.0.2"
+          }
+        }
+      ],
+      "properties": {
+        "pqcReadinessScore": 72,
+        "grade": "C",
+        "posture": "Transitioning (Moderate Risk)",
+        "readyControls": 1,
+        "targets": [
+          "/workspace/acme-payments-api"
+        ]
+      }
+    }
+  ]
+}
